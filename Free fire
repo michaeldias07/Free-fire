@@ -1,0 +1,225 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+// Estrutura para o jogador
+typedef struct {
+    char nome[50];
+    int vida;
+    int municao;
+    int kills;
+    int nivel;
+    int xp;
+} Jogador;
+
+// Estrutura para armas
+typedef struct {
+    char nome[20];
+    int dano;
+    int precisao;
+} Arma;
+
+// Função para limpar o buffer do teclado
+void limparBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+// Função para mostrar o título do jogo
+void mostrarTitulo() {
+    printf("=====================================\n");
+    printf("           FREE FIRE C\n");
+    printf("    Battle Royale em Texto\n");
+    printf("=====================================\n\n");
+}
+
+// Função para inicializar o jogador
+void inicializarJogador(Jogador *jogador) {
+    printf("Digite seu nome de jogador: ");
+    fgets(jogador->nome, 50, stdin);
+    jogador->nome[strcspn(jogador->nome, "\n")] = 0; // Remove o \n
+    
+    jogador->vida = 100;
+    jogador->municao = 30;
+    jogador->kills = 0;
+    jogador->nivel = 1;
+    jogador->xp = 0;
+}
+
+// Função para mostrar status do jogador
+void mostrarStatus(Jogador jogador) {
+    printf("\n=== STATUS DO JOGADOR ===\n");
+    printf("Jogador: %s\n", jogador.nome);
+    printf("Vida: %d/100\n", jogador.vida);
+    printf("Munição: %d\n", jogador.municao);
+    printf("Kills: %d\n", jogador.kills);
+    printf("Nível: %d\n", jogador.nivel);
+    printf("XP: %d/100\n", jogador.xp);
+    printf("==========================\n");
+}
+
+// Função para simular batalha
+int batalha(Jogador *jogador) {
+    printf("\n⚔️  INICIANDO BATALHA! ⚔️\n");
+    
+    // Simula loading da batalha
+    for(int i = 0; i < 3; i++) {
+        printf(".");
+        fflush(stdout);
+        sleep(1);
+    }
+    printf("\n");
+    
+    // Chance de sucesso baseada na munição e vida
+    int chanceSucesso = (jogador->vida / 2) + (jogador->municao * 2);
+    int resultado = rand() % 100;
+    
+    if(resultado < chanceSucesso) {
+        // Vitória na batalha
+        int xpGanho = 20 + (rand() % 30);
+        jogador->kills++;
+        jogador->xp += xpGanho;
+        jogador->municao -= 5 + (rand() % 10);
+        jogador->vida -= 10 + (rand() % 30);
+        
+        if(jogador->vida < 0) jogador->vida = 0;
+        if(jogador->municao < 0) jogador->municao = 0;
+        
+        printf("🎉 VITÓRIA! Você eliminou um oponente!\n");
+        printf("+%d XP ganho\n", xpGanho);
+        printf("- Dano recebido: %d\n", 100 - jogador->vida);
+        printf("- Munição gasta: %d\n", 30 - jogador->municao);
+        
+        return 1;
+    } else {
+        // Derrota na batalha
+        jogador->vida -= 30 + (rand() % 40);
+        jogador->municao -= 8 + (rand() % 12);
+        
+        if(jogador->vida < 0) jogador->vida = 0;
+        if(jogador->municao < 0) jogador->municao = 0;
+        
+        printf("💀 DERROTA! Você foi atingido!\n");
+        printf("- Dano recebido: %d\n", 100 - jogador->vida);
+        
+        return 0;
+    }
+}
+
+// Função para procurar itens
+void procurarItens(Jogador *jogador) {
+    printf("\n🔍 PROCURANDO ITENS...\n");
+    sleep(2);
+    
+    int encontrou = rand() % 100;
+    
+    if(encontrou < 60) {
+        int municaoEncontrada = 5 + (rand() % 15);
+        int vidaRecuperada = 10 + (rand() % 20);
+        
+        jogador->municao += municaoEncontrada;
+        jogador->vida += vidaRecuperada;
+        
+        if(jogador->vida > 100) jogador->vida = 100;
+        
+        printf("✅ Itens encontrados!\n");
+        printf("+%d de munição\n", municaoEncontrada);
+        printf("+%d de vida\n", vidaRecuperada);
+    } else {
+        printf("❌ Nenhum item útil encontrado.\n");
+    }
+}
+
+// Função para verificar level up
+void verificarLevelUp(Jogador *jogador) {
+    if(jogador->xp >= 100) {
+        jogador->nivel++;
+        jogador->xp = jogador->xp - 100;
+        jogador->vida = 100; // Vida recuperada ao subir de nível
+        jogador->municao += 20; // Munição extra ao subir de nível
+        
+        printf("\n🎊 LEVEL UP! 🎊\n");
+        printf("Agora você é nível %d!\n", jogador->nivel);
+        printf("Vida recuperada para 100\n");
+        printf("+20 de munição\n");
+    }
+}
+
+// Função principal do jogo
+void jogar() {
+    Jogador jogador;
+    int opcao;
+    int jogoAtivo = 1;
+    
+    srand(time(NULL)); // Inicializa o gerador de números aleatórios
+    
+    mostrarTitulo();
+    inicializarJogador(&jogador);
+    
+    printf("\nBem-vindo ao Free Fire C, %s!\n", jogador.nome);
+    printf("Sobreviva o máximo que puder!\n");
+    
+    while(jogoAtivo) {
+        printf("\n=== MENU PRINCIPAL ===\n");
+        printf("1. 🔍 Procurar itens\n");
+        printf("2. ⚔️  Procurar inimigos\n");
+        printf("3. 📊 Ver status\n");
+        printf("4. 🚪 Sair do jogo\n");
+        printf("Escolha uma opção: ");
+        
+        scanf("%d", &opcao);
+        limparBuffer();
+        
+        switch(opcao) {
+            case 1:
+                procurarItens(&jogador);
+                break;
+                
+            case 2:
+                if(jogador.vida <= 0) {
+                    printf("\n❌ Você está sem vida! Procure itens para se curar.\n");
+                } else if(jogador.municao <= 0) {
+                    printf("\n❌ Você está sem munição! Procure itens para recarregar.\n");
+                } else {
+                    batalha(&jogador);
+                    verificarLevelUp(&jogador);
+                }
+                break;
+                
+            case 3:
+                mostrarStatus(jogador);
+                break;
+                
+            case 4:
+                printf("\nObrigado por jogar Free Fire C!\n");
+                printf("Estatísticas finais de %s:\n", jogador.nome);
+                mostrarStatus(jogador);
+                jogoAtivo = 0;
+                break;
+                
+            default:
+                printf("\n❌ Opção inválida! Tente novamente.\n");
+        }
+        
+        // Verificar se o jogador morreu
+        if(jogador.vida <= 0 && opcao != 4) {
+            printf("\n💀 GAME OVER! Você foi eliminado!\n");
+            printf("Estatísticas finais:\n");
+            mostrarStatus(jogador);
+            jogoAtivo = 0;
+        }
+        
+        // Pequena pausa entre ações
+        if(jogoAtivo) {
+            sleep(1);
+        }
+    }
+}
+
+// Função principal
+int main() {
+    jogar();
+    return 0;
+}
